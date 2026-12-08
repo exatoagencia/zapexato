@@ -4,7 +4,7 @@ name: ZapFlow
 tagline: Seu WhatsApp virou CRM
 icon: https://raw.githubusercontent.com/matheusmongarde/zapflow/main/docs/assets/zapflow-icon.svg
 category: Business
-version: "1.0.0"
+version: "1.0.1"
 port: 4180
 description: >-
   CRM para WhatsApp com atendimento, funil, Pix, agenda e agentes de IA.
@@ -22,7 +22,7 @@ support: https://github.com/matheusmongarde/zapflow/issues
 gallery:
   - https://raw.githubusercontent.com/matheusmongarde/zapflow/main/docs/post-x/zapflow-x.png
 releaseNotes: >-
-  Primeira versão do pacote.
+  Corrige a pasta de dados (o app não conseguia gravar o banco).
 dependencies: []
 path: ""
 defaultUsername: ""
