@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: exato-zapflow
+name: ZapFlow
+tagline: Seu WhatsApp virou CRM
+icon: https://raw.githubusercontent.com/matheusmongarde/zapflow/main/docs/assets/zapflow-icon.svg
+category: Business
+version: "1.0.0"
+port: 4180
+description: >-
+  CRM para WhatsApp com atendimento, funil, Pix, agenda e agentes de IA.
+
+
+  Pacote particular da Exato Agência. O login do Umbrel protege o painel; só o
+  caminho do webhook do WhatsApp (/api/whatsapp/webhook) fica liberado para a Meta
+  e os gateways, e ele exige o token ou a assinatura da Meta.
+developer: matheusmongarde
+website: https://github.com/matheusmongarde/zapflow
+submitter: Exato Agência
+submission: https://github.com/exatoagencia/zapexato
+repo: https://github.com/matheusmongarde/zapflow
+support: https://github.com/matheusmongarde/zapflow/issues
+gallery:
+  - https://raw.githubusercontent.com/matheusmongarde/zapflow/main/docs/post-x/zapflow-x.png
+releaseNotes: >-
+  Primeira versão do pacote.
+dependencies: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""

@@ -1,0 +1,22 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: exato-zapflow_web_1
+      APP_PORT: 4180
+      # O painel fica atrás do login do Umbrel; só o webhook do WhatsApp passa direto
+      # (ele já exige o token zwh_ ou a assinatura da Meta).
+      PROXY_AUTH_WHITELIST: "/api/whatsapp/webhook*"
+
+  web:
+    image: ghcr.io/SEU_USUARIO/zapflow:SUA_TAG
+    restart: on-failure
+    user: "1000:1000"
+    init: true
+    environment:
+      TZ: America/Sao_Paulo
+      HOST: 0.0.0.0
+      PORT: 4180
+    volumes:
+      - ${APP_DATA_DIR}/data:/app/data
