@@ -10,7 +10,7 @@ services:
       PROXY_AUTH_WHITELIST: "/api/whatsapp/webhook*"
 
   web:
-    image: ghcr.io/SEU_USUARIO/zapflow:SUA_TAG
+    image: ghcr.io/exatoagencia/zapflow:205cff091a67@sha256:016d767074b9720462ded89eeb98b3746e85b81aa4258c62577509ef2e2928d2
     restart: on-failure
     user: "1000:1000"
     init: true
