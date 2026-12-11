@@ -4,7 +4,7 @@ name: SignuDoc
 tagline: Assinatura eletrônica de documentos, no seu servidor
 icon: https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/src/app/icon.svg
 category: Business
-version: "0.9.7"
+version: "0.9.9"
 port: 4195
 description: >-
   Plataforma open source de assinatura de documentos: envie PDFs para assinar,
@@ -35,7 +35,7 @@ gallery:
   - https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/docs/images/prepare.png
   - https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/docs/images/signing.png
 releaseNotes: >-
-  Primeira versão do pacote (SignuDoc 0.9.7).
+  SignuDoc 0.9.9 (commit 0a5a508 do main; a release ainda não foi publicada no GitHub). Traz o envio de e-mail por SMTP, que a 0.9.7 não tinha.
 dependencies: []
 path: ""
 defaultUsername: ""

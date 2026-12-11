@@ -10,7 +10,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   web:
-    image: ghcr.io/exatoagencia/signudoc:0.9.7-f4292c13f3bf@sha256:35eae75c6f348ee946d917fefa44372d548335af484dab469d10fe48393de7d0
+    image: ghcr.io/exatoagencia/signudoc:0.9.9-0a5a50894249@sha256:4a9065c931d11eea59294e3caca46567940a997647cff493bd3d41da9d0d08f2
     restart: on-failure
     user: "1000:1000"
     init: true
@@ -32,7 +32,7 @@ services:
       - ${APP_DATA_DIR}/data:/app/data
 
   cron:
-    image: ghcr.io/exatoagencia/signudoc:0.9.7-f4292c13f3bf@sha256:35eae75c6f348ee946d917fefa44372d548335af484dab469d10fe48393de7d0
+    image: ghcr.io/exatoagencia/signudoc:0.9.9-0a5a50894249@sha256:4a9065c931d11eea59294e3caca46567940a997647cff493bd3d41da9d0d08f2
     restart: on-failure
     user: "1000:1000"
     init: true

@@ -9,7 +9,7 @@ on:
     inputs:
       ref:
         description: Tag, branch ou commit do SignuDoc
-        default: v0.9.7
+        default: main
         required: true
 
 permissions:
