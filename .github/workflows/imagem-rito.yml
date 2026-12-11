@@ -1,0 +1,60 @@
+# Monta a imagem do Rito (o original não tem Dockerfile) com os arquivos de imagens/rito/
+# e publica no GHCR desta conta. Rode em Actions → "Imagem do Rito" → Run workflow.
+# Depois copie a linha image: do resumo para exato-rito/docker-compose.yml (serviços web e api).
+name: Imagem do Rito
+
+on:
+  workflow_dispatch:
+    inputs:
+      repositorio:
+        description: Repositório do Rito
+        default: matheusmongarde/rito
+        required: true
+      ref:
+        description: Tag, branch ou commit do Rito
+        default: main
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repositorio }}
+          ref: ${{ inputs.ref }}
+          path: rito
+          persist-credentials: false
+      - id: versao
+        working-directory: rito
+        run: |
+          versao=$(node -p "require('./api/package.json').version")
+          echo "tag=${versao}-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: imagens/rito/Dockerfile
+          platforms: linux/amd64
+          push: true
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Rito (${{ inputs.repositorio }}) para umbrelOS
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/rito:${{ steps.versao.outputs.tag }}
+      - name: Linha para o docker-compose.yml
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image: ghcr.io/$OWNER/rito:${{ steps.versao.outputs.tag }}@${{ steps.build.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"

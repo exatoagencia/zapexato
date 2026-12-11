@@ -1,0 +1,37 @@
+# Site do Rito dentro do Umbrel: serve o painel e a landing, e manda /api para a API.
+# O HTTPS fica com quem está na frente (Tailscale Serve ou outro túnel).
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	encode zstd gzip
+	header {
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+	request_body {
+		max_size 25MB
+	}
+
+	handle /api/* {
+		reverse_proxy {$RITO_API_ENDERECO}
+	}
+
+	handle_path /landing/* {
+		root * /app/landing
+		file_server
+	}
+
+	handle {
+		root * /app/painel/dist
+		try_files {path} /index.html
+		file_server
+	}
+}
