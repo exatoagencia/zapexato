@@ -1,0 +1,42 @@
+manifestVersion: 1
+id: exato-signudoc
+name: SignuDoc
+tagline: Assinatura eletrônica de documentos, no seu servidor
+icon: https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/src/app/icon.svg
+category: Business
+version: "0.9.7"
+port: 4195
+description: >-
+  Plataforma open source de assinatura de documentos: envie PDFs para assinar,
+  defina a ordem dos signatários, acompanhe o andamento e receba o PDF lacrado
+  (PAdES) com certificado de conclusão e trilha de auditoria.
+
+
+  Pacote particular da Exato Agência. O login do Umbrel fica desligado neste app,
+  porque quem recebe um documento abre o link de assinatura sem conta. Quem
+  protege o painel é o próprio SignuDoc.
+
+
+  Primeiro acesso: a página /setup pede um token; use a senha que o Umbrel mostra
+  para este app. Ali você cria a conta de administrador.
+
+
+  Depois de instalar, defina a variável APP_URL (endereço HTTPS público) nas
+  configurações do app; e, para enviar e-mails, SMTP_HOST, SMTP_USERNAME,
+  SMTP_PASSWORD e EMAIL_FROM (ou RESEND_API_KEY).
+developer: NYLLON SOFTWARE
+website: https://github.com/NYLLON-SOFTWARE/SignuDoc
+submitter: Exato Agência
+submission: https://github.com/exatoagencia/zapexato
+repo: https://github.com/NYLLON-SOFTWARE/SignuDoc
+support: https://github.com/NYLLON-SOFTWARE/SignuDoc/issues
+gallery:
+  - https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/docs/images/dashboard.png
+  - https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/docs/images/prepare.png
+  - https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/docs/images/signing.png
+releaseNotes: >-
+  Primeira versão do pacote (SignuDoc 0.9.7).
+dependencies: []
+path: ""
+defaultUsername: ""
+deterministicPassword: true
