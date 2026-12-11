@@ -1,0 +1,41 @@
+manifestVersion: 1
+id: exato-rito
+name: Rito
+tagline: Sistema aberto para escritórios de advocacia
+icon: https://raw.githubusercontent.com/matheusmongarde/rito/main/marca/simbolo.svg
+category: Business
+version: "0.1.0"
+port: 4210
+description: >-
+  Prazos, processos, clientes, WhatsApp, agenda e financeiro num lugar só, com o
+  site do escritório junto. Acompanha processos pelo DataJud, lê intimações do DJEN,
+  separa cada escritório no banco (Row Level Security) e guarda os documentos no
+  seu servidor.
+
+
+  Pacote particular da Exato Agência. O login do Umbrel fica desligado neste app:
+  o Rito tem login próprio, e o site do escritório e os webhooks do WhatsApp precisam
+  abrir sem conta.
+
+
+  Primeiro acesso: abra o app e crie o escritório e a sua conta de responsável.
+  Depois disso o cadastro se fecha sozinho. O login só funciona por HTTPS
+  (por exemplo, publicando a porta 4210 no Tailscale Serve).
+
+
+  Nas configurações do app, defina RITO_URL_PUBLICA (o endereço HTTPS) e, para o
+  monitoramento de processos, DATAJUD_API_KEY (chave pública do CNJ).
+developer: Matheus Bueno Mongarde e contribuidores
+website: https://github.com/matheusmongarde/rito
+submitter: Exato Agência
+submission: https://github.com/exatoagencia/zapexato
+repo: https://github.com/matheusmongarde/rito
+support: https://github.com/matheusmongarde/rito/issues
+gallery:
+  - https://raw.githubusercontent.com/matheusmongarde/rito/main/painel/previas/01-radar.jpg
+  - https://raw.githubusercontent.com/matheusmongarde/rito/main/painel/previas/02-processos.jpg
+  - https://raw.githubusercontent.com/matheusmongarde/rito/main/painel/previas/04-whatsapp.jpg
+releaseNotes: >-
+  Primeira versão no Umbrel, a partir do main de matheusmongarde/rito.
+dependencies: []
+path: ""

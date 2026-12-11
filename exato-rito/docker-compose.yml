@@ -1,0 +1,63 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: exato-rito_web_1
+      APP_PORT: 8080
+      # Sem login do Umbrel: o Rito tem login próprio, e o site do escritório
+      # (/landing) e os webhooks do WhatsApp precisam abrir sem conta.
+      PROXY_AUTH_ADD: "false"
+
+  web:
+    image: ghcr.io/exatoagencia/rito:0.1.0-c95a63269f8c@sha256:17e51ce39188d04d65299ba0d5bf020b8c4c6f22ad93efa3ab7cd7e979504d99
+    restart: on-failure
+    user: "1000:1000"
+    init: true
+    command: ["web"]
+    depends_on:
+      - api
+    environment:
+      RITO_API_ENDERECO: exato-rito_api_1:3000
+
+  api:
+    image: ghcr.io/exatoagencia/rito:0.1.0-c95a63269f8c@sha256:17e51ce39188d04d65299ba0d5bf020b8c4c6f22ad93efa3ab7cd7e979504d99
+    restart: on-failure
+    user: "1000:1000"
+    init: true
+    command: ["api"]
+    depends_on:
+      - db
+    environment:
+      TZ: America/Sao_Paulo
+      APP_TIMEZONE: America/Sao_Paulo
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgres://rito:${APP_SEED}@exato-rito_db_1:5432/rito
+      DB_PAPEL: rito_app
+      # Semente do app no Umbrel: dela saem RITO_CHAVE_SEGREDOS e RITO_CHAVE_BACKUP.
+      RITO_SEMENTE: ${APP_SEED}
+      # Login só por HTTPS (Tailscale Serve ou outro túnel na frente).
+      COOKIE_SECURE: "1"
+      # Na frente da API ficam o Caddy (web) e o app_proxy do Umbrel.
+      TRUST_PROXY: "2"
+      DOCS_PASTA: /data/documentos
+      WA_PASTA: /data/whatsapp-sessoes
+      WA_MIDIA_PASTA: /data/whatsapp-midias
+      LEGISLACAO_INDICE: /data/legislacao/indice.sqlite
+      # RITO_URL_PUBLICA (https://...) e DATAJUD_API_KEY ficam nas configurações do
+      # app no Umbrel, para não expor endereços nesta loja pública.
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+
+  db:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    restart: on-failure
+    environment:
+      POSTGRES_USER: rito
+      POSTGRES_PASSWORD: ${APP_SEED}
+      POSTGRES_DB: rito
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ${APP_DATA_DIR}/db:/var/lib/postgresql/data
