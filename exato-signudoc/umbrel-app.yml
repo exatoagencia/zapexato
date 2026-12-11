@@ -4,7 +4,7 @@ name: SignuDoc
 tagline: Assinatura eletrônica de documentos, no seu servidor
 icon: https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/src/app/icon.svg
 category: Business
-version: "0.9.9"
+version: "0.9.9-ptbr"
 port: 4195
 description: >-
   Plataforma open source de assinatura de documentos: envie PDFs para assinar,
@@ -12,7 +12,7 @@ description: >-
   (PAdES) com certificado de conclusão e trilha de auditoria.
 
 
-  Pacote particular da Exato Agência. O login do Umbrel fica desligado neste app,
+  Versão traduzida para português do Brasil. Pacote particular da Exato Agência. O login do Umbrel fica desligado neste app,
   porque quem recebe um documento abre o link de assinatura sem conta. Quem
   protege o painel é o próprio SignuDoc.
 
@@ -35,7 +35,7 @@ gallery:
   - https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/docs/images/prepare.png
   - https://raw.githubusercontent.com/NYLLON-SOFTWARE/SignuDoc/main/docs/images/signing.png
 releaseNotes: >-
-  SignuDoc 0.9.9 (commit 0a5a508 do main; a release ainda não foi publicada no GitHub). Traz o envio de e-mail por SMTP, que a 0.9.7 não tinha.
+  SignuDoc 0.9.9 traduzido para português do Brasil: telas, e-mails, mensagens, certificado em PDF e página de verificação, com datas no formato brasileiro. Os termos legais seguem em inglês. Feito a partir da cópia exatoagencia/SignuDoc (branch pt-br).
 dependencies: []
 path: ""
 defaultUsername: ""
