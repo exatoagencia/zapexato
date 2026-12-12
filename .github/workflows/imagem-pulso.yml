@@ -1,0 +1,54 @@
+# Monta a imagem do Pulso com o Dockerfile do próprio projeto e publica no GHCR desta conta.
+# Rode em Actions → "Imagem do Pulso" → Run workflow. Depois copie a linha image: do resumo
+# para exato-pulso/docker-compose.yml.
+name: Imagem do Pulso
+
+on:
+  workflow_dispatch:
+    inputs:
+      repositorio:
+        description: Repositório do Pulso
+        default: matheusmongarde/pulse
+        required: true
+      ref:
+        description: Tag, branch ou commit do Pulso
+        default: main
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repositorio }}
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - id: versao
+        run: echo "tag=$(node -p "require('./package.json').version")-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Pulso (${{ inputs.repositorio }}) para umbrelOS
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/pulso:${{ steps.versao.outputs.tag }}
+      - name: Linha para o docker-compose.yml
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image: ghcr.io/$OWNER/pulso:${{ steps.versao.outputs.tag }}@${{ steps.build.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
