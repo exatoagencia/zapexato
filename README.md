@@ -1,6 +1,6 @@
 # Loja particular Exato para umbrelOS
 
-Apps desta loja: **ZapFlow** (exato-zapflow), **SignuDoc** (exato-signudoc) e **Rito** (exato-rito). A loja só aparece no
+Apps desta loja: **ZapFlow** (exato-zapflow), **SignuDoc** (exato-signudoc), **Rito** (exato-rito) e **Pulso** (exato-pulso). A loja só aparece no
 Umbrel que adicionar este endereço em App Store → ⋯ → Community App Stores.
 
 ## Atualizar a imagem de um app

@@ -1,0 +1,41 @@
+manifestVersion: 1
+id: exato-pulso
+name: Pulso
+tagline: Sistema aberto para clínicas
+icon: https://raw.githubusercontent.com/matheusmongarde/pulse/main/public/favicon.svg
+category: Business
+version: "1.0.0"
+port: 4220
+description: >-
+  Agenda com sinal no Pix, recepção com caixa, prontuário com corpo, coração e
+  arcada em 3D, BPA do SUS, WhatsApp com IA, financeiro, CRM, TV da recepção e o
+  site da clínica no mesmo lugar.
+
+
+  Versão beta: o autor pede para não cadastrar pacientes reais até as validações
+  terminarem e para conferir cada remessa do BPA antes de enviar.
+
+
+  Pacote particular da Exato Agência. O login do Umbrel fica desligado neste app:
+  o Pulso tem login próprio, e o site da clínica e os links do paciente abrem sem conta.
+
+
+  Primeiro acesso: abra /admin e crie a conta de quem manda na clínica. O código de
+  instalação é a senha que o Umbrel mostra para o app. Para links de paciente
+  corretos, defina PULSO_PUBLIC_URL (endereço HTTPS) nas configurações do app.
+developer: Matheus Bueno Mongarde e contribuidores
+website: https://github.com/matheusmongarde/pulse
+submitter: Exato Agência
+submission: https://github.com/exatoagencia/zapexato
+repo: https://github.com/matheusmongarde/pulse
+support: https://github.com/matheusmongarde/pulse/issues
+gallery:
+  - https://raw.githubusercontent.com/matheusmongarde/pulse/main/.github/readme/agenda.png
+  - https://raw.githubusercontent.com/matheusmongarde/pulse/main/.github/readme/recepcao-pix.png
+  - https://raw.githubusercontent.com/matheusmongarde/pulse/main/.github/readme/prontuario-3d.png
+releaseNotes: >-
+  Primeira versão no Umbrel, a partir do main de matheusmongarde/pulse.
+dependencies: []
+path: "/admin"
+defaultUsername: ""
+deterministicPassword: true
