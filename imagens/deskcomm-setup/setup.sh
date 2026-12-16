@@ -1,34 +1,58 @@
 #!/bin/sh
-# Prepara o banco do DeskcommCRM (o que o install.sh do projeto faz na VPS):
-# extensões, schema e primeiro admin. Pode rodar de novo sem estragar nada.
+# Prepara o banco do DeskcommCRM (o que o install.sh/update.sh do projeto fazem
+# na VPS): extensões, schema (baseline.sql) e primeiro admin.
+# - O schema só conta como aplicado quando o arquivo vai até o fim: a marca
+#   fica em umbrel_setup.baseline com a versão. Sem ela, reaplica (o baseline
+#   é feito para ser reaplicado: é o que o update.sh do projeto faz).
+# - Nenhuma espera é infinita: sem banco ou login em 10 min, sai com erro.
 set -eu
 DB="${SUPABASE_DB_URL:?}"
 GW="${SUPABASE_GATEWAY:?}"
 KEY="${SUPABASE_SERVICE_ROLE_KEY:?}"
 EMAIL="${OWNER_EMAIL:?}"
 SENHA="${OWNER_PASSWORD:?}"
+VERSAO="${BASELINE_VERSAO:-v1.152.0}"
+BENIGNOS='already exists|multiple primary keys|multiple default values|is already a member|already a partition'
+
+esperar() { # esperar <descrição> <comando...>
+  desc="$1"; shift; n=0
+  until "$@" >/dev/null 2>&1; do
+    n=$((n + 1))
+    if [ "$n" -ge 200 ]; then echo "[setup] desisti de esperar: $desc" >&2; exit 1; fi
+    sleep 3
+  done
+}
 
 echo "[setup] esperando o banco..."
-until psql "$DB" -tAc 'select 1' >/dev/null 2>&1; do sleep 3; done
+esperar "banco" psql "$DB" -tAc 'select 1'
 
 echo "[setup] extensões vector, citext e pg_trgm"
 psql "$DB" -v ON_ERROR_STOP=1 -q -c "create extension if not exists vector with schema public; create extension if not exists citext with schema public; create extension if not exists pg_trgm with schema public;"
+psql "$DB" -v ON_ERROR_STOP=1 -q -c "create schema if not exists umbrel_setup; create table if not exists umbrel_setup.baseline (versao text primary key, aplicado_em timestamptz not null default now());"
 
-tem=$(psql "$DB" -tAc "select 1 from information_schema.tables where table_schema='public' and table_name='organizations' limit 1" | tr -d '[:space:]')
-if [ "$tem" = "1" ]; then
-  echo "[setup] schema já existe: não reaplico"
+feito=$(psql "$DB" -tAc "select 1 from umbrel_setup.baseline where versao = '$VERSAO'" | tr -d '[:space:]')
+if [ "$feito" = "1" ]; then
+  echo "[setup] schema $VERSAO já aplicado"
 else
-  echo "[setup] aplicando o schema (baseline.sql)..."
-  if ! psql "$DB" -v ON_ERROR_STOP=1 -q -f /setup/baseline.sql > /tmp/baseline.log 2>&1; then
-    tail -30 /tmp/baseline.log
-    echo "[setup] o schema falhou num banco novo" >&2
-    exit 1
-  fi
+  passada=1
+  while :; do
+    echo "[setup] aplicando o schema $VERSAO (passada $passada de 3)..."
+    rc=0
+    psql "$DB" -q -f /setup/baseline.sql > /tmp/baseline.log 2>&1 || rc=$?
+    erros=$(grep -iE 'ERROR|FATAL' /tmp/baseline.log | grep -viE "$BENIGNOS" || true)
+    if [ "$rc" -eq 0 ] && [ -z "$erros" ]; then break; fi
+    echo "[setup] o schema não fechou (psql saiu com $rc). Primeiros erros:"
+    { [ -n "$erros" ] && printf '%s\n' "$erros" || tail -5 /tmp/baseline.log; } | head -20
+    if [ "$passada" -ge 3 ]; then echo "[setup] desisti depois de 3 passadas" >&2; exit 1; fi
+    passada=$((passada + 1)); sleep 10
+  done
+  psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into umbrel_setup.baseline (versao) values ('$VERSAO') on conflict do nothing; notify pgrst, 'reload schema';"
+  echo "[setup] schema $VERSAO aplicado"
 fi
 echo "[setup] tabelas no schema public: $(psql "$DB" -tAc "select count(*) from information_schema.tables where table_schema='public'" | tr -d '[:space:]')"
 
 echo "[setup] esperando o serviço de login..."
-until curl -fsS -o /dev/null "$GW/auth/v1/health" -H "apikey: $KEY"; do sleep 3; done
+esperar "login" curl -fsS -o /dev/null "$GW/auth/v1/health" -H "apikey: $KEY"
 
 echo "[setup] criando o primeiro admin ($EMAIL)"
 corpo=$(printf '{"email":"%s","password":"%s","email_confirm":true,"user_metadata":{"locale":"pt-BR"}}' "$EMAIL" "$SENHA")
