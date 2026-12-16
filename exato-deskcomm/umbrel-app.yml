@@ -4,7 +4,7 @@ name: DeskcommCRM
 tagline: CRM de vendas com IA para WhatsApp
 icon: https://raw.githubusercontent.com/melgarafael/DeskcommCRM/main/docs/brand/deskcomm-icon.svg
 category: Business
-version: "1.152.0"
+version: "1.152.0-1"
 port: 4230
 description: >-
   Agentes de IA que atendem, qualificam e vendem no WhatsApp, dentro de um CRM open
@@ -32,7 +32,8 @@ support: https://github.com/melgarafael/DeskcommCRM/issues
 gallery:
   - https://raw.githubusercontent.com/melgarafael/DeskcommCRM/main/docs/assets/demo-deskcomm.gif
 releaseNotes: >-
-  Primeira versão no Umbrel: DeskcommCRM v1.152.0 com Supabase self-hosted v0.8.1.
+  O passo de instalação só considera o schema pronto quando ele é aplicado até o
+  fim, reaplica quando não fechou e mostra os erros no log.
 dependencies: []
 path: ""
 defaultUsername: "admin@deskcomm.local"

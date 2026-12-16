@@ -154,7 +154,7 @@ services:
 
   # Schema do CRM (baseline.sql da mesma versão) e primeiro admin. Roda e termina.
   setup:
-    image: ghcr.io/exatoagencia/deskcomm-setup:v1.152.0@sha256:3658df3780fe94bfa8aaabd5cd255d9fce089a8432bef10cc543c175f2d16829
+    image: ghcr.io/exatoagencia/deskcomm-setup:v1.152.0@sha256:7efdb57888b1a93614d535cfa1774061d3db84ddeb0b214010f060e56098240c
     restart: on-failure
     environment:
       SUPABASE_DB_URL: postgresql://postgres:${APP_EXATO_DESKCOMM_DB_PASSWORD}@db:5432/postgres
