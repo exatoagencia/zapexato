@@ -323,7 +323,9 @@ services:
       - ${APP_DATA_DIR}/supabase/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql
       - ${APP_DATA_DIR}/supabase/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql
       - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
-      - ${APP_DATA_DIR}/data/postgres-config:/etc/postgresql-custom
+      # Volume nomeado, como no compose oficial: ele recebe os arquivos de
+      # configuracao que a imagem traz nessa pasta (supautils.conf etc.).
+      - db-config:/etc/postgresql-custom
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
       interval: 5s
@@ -346,3 +348,6 @@ services:
 networks:
   deskcomm:
     driver: bridge
+
+volumes:
+  db-config:
