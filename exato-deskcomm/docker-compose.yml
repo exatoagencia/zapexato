@@ -1,4 +1,3 @@
-version: "3.7"
 
 # DeskcommCRM com o Supabase self-hosted oficial (self-hosted/v0.8.1) no mesmo app.
 # Os serviços conversam numa rede própria ("deskcomm"), para que nomes como app,
