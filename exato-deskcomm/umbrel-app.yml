@@ -1,0 +1,39 @@
+manifestVersion: 1
+id: exato-deskcomm
+name: DeskcommCRM
+tagline: CRM de vendas com IA para WhatsApp
+icon: https://raw.githubusercontent.com/melgarafael/DeskcommCRM/main/docs/brand/deskcomm-icon.svg
+category: Business
+version: "1.152.0"
+port: 4230
+description: >-
+  Agentes de IA que atendem, qualificam e vendem no WhatsApp, dentro de um CRM open
+  source: funil, conversas, campanhas, prospecção e automações QUANDO/SE/ENTÃO.
+
+
+  Pacote particular da Exato Agência: o CRM roda junto com o Supabase self-hosted
+  oficial (banco, login, API, tempo real e arquivos), o WAHA (WhatsApp por QR code)
+  e o Redis. Usa bastante memória (cerca de 2 a 3 GB).
+
+
+  Primeiro acesso: entre com o usuário e a senha que o Umbrel mostra para o app.
+  A IA começa desligada; cadastre a chave (OpenRouter, Anthropic ou OpenAI) em
+  Agente de IA. O WhatsApp por QR code não é a API oficial da Meta: use um número
+  de teste.
+
+
+  Para usar por HTTPS, troque o endereço público nas configurações do app.
+developer: Rafael Melgar e contribuidores
+website: https://github.com/melgarafael/DeskcommCRM
+submitter: Exato Agência
+submission: https://github.com/exatoagencia/zapexato
+repo: https://github.com/melgarafael/DeskcommCRM
+support: https://github.com/melgarafael/DeskcommCRM/issues
+gallery:
+  - https://raw.githubusercontent.com/melgarafael/DeskcommCRM/main/docs/assets/demo-deskcomm.gif
+releaseNotes: >-
+  Primeira versão no Umbrel: DeskcommCRM v1.152.0 com Supabase self-hosted v0.8.1.
+dependencies: []
+path: ""
+defaultUsername: "admin@deskcomm.local"
+deterministicPassword: true

@@ -1,0 +1,349 @@
+version: "3.7"
+
+# DeskcommCRM com o Supabase self-hosted oficial (self-hosted/v0.8.1) no mesmo app.
+# Os serviços conversam numa rede própria ("deskcomm"), para que nomes como app,
+# db e auth não colidam com os de outros apps do Umbrel. Só o Caddy fica também
+# na rede do Umbrel, para o app_proxy alcançá-lo. Segredos: exports.sh.
+
+x-crm-env: &crm-env
+  NODE_ENV: production
+  TZ: America/Sao_Paulo
+  APP_NAME: DeskcommCRM
+  APP_LOCALE: pt-BR
+  SENTRY_DSN: "off"
+  SINGLE_SERVER: "1"
+  NEXT_PUBLIC_SUPABASE_URL: http://${APP_DOMAIN}:4230
+  NEXT_PUBLIC_APP_URL: http://${APP_DOMAIN}:4230
+  NEXT_PUBLIC_ADMIN_URL: http://${APP_DOMAIN}:4230
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${APP_EXATO_DESKCOMM_ANON_KEY}
+  SUPABASE_SERVICE_ROLE_KEY: ${APP_EXATO_DESKCOMM_SERVICE_KEY}
+  SUPABASE_SERVER_URL: http://deskcomm-envoy:8000
+  SUPABASE_DB_URL: postgresql://postgres:${APP_EXATO_DESKCOMM_DB_PASSWORD}@db:5432/postgres
+  INTERNAL_SECRET: ${APP_EXATO_DESKCOMM_INTERNAL_SECRET}
+  INTERNAL_CRON_SECRET: ${APP_EXATO_DESKCOMM_INTERNAL_CRON_SECRET}
+  NUVEMSHOP_ENABLED: "false"
+  NUVEMSHOP_OAUTH_ENCRYPTION_KEY: ${APP_EXATO_DESKCOMM_NUVEMSHOP_KEY}
+  CPF_ENCRYPTION_KEY: ${APP_EXATO_DESKCOMM_CPF_KEY}
+  AI_CRED_AES_KEY: ${APP_EXATO_DESKCOMM_AI_CRED_KEY}
+  WAHA_BYO_ENCRYPTION_KEY: ${APP_EXATO_DESKCOMM_WAHA_BYO_KEY}
+  IMPERSONATE_COOKIE_SECRET: ${APP_EXATO_DESKCOMM_IMPERSONATE_SECRET}
+  LGPD_SIGNING_KEY: ${APP_EXATO_DESKCOMM_LGPD_KEY}
+  INTERNAL_AGENT_RUN_STUB: "false"
+  WAHA_API_BASE_URL: http://waha:3000
+  WAHA_WEBHOOK_BASE_URL: http://deskcomm-app:3000
+  WAHA_API_KEY: ${APP_EXATO_DESKCOMM_WAHA_API_KEY}
+  WAHA_HMAC_SECRET: ${APP_EXATO_DESKCOMM_WAHA_HMAC}
+  WAHA_WEBHOOK_REQUIRE_SIGNATURE: "false"
+  WAHA_DEFAULT_ENGINE: NOWEB
+  WHATSAPP_RESTART_ALL_SESSIONS: "True"
+  UPSTASH_REDIS_REST_URL: http://srh:80
+  UPSTASH_REDIS_REST_TOKEN: ${APP_EXATO_DESKCOMM_SRH_TOKEN}
+  SRH_TOKEN: ${APP_EXATO_DESKCOMM_SRH_TOKEN}
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: exato-deskcomm_caddy_1
+      APP_PORT: 80
+      # Sem login do Umbrel: o DeskcommCRM tem login próprio, e webhooks e
+      # formulários públicos precisam abrir sem conta.
+      PROXY_AUTH_ADD: "false"
+
+  caddy:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: on-failure
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    volumes:
+      - ${APP_DATA_DIR}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${APP_DATA_DIR}/data/caddy:/data
+    depends_on:
+      - app
+      - envoy
+    networks:
+      - default
+      - deskcomm
+
+  # ---------------------------------------------------------------- CRM
+  app:
+    image: ghcr.io/melgarafael/deskcommcrm:1.152.0@sha256:b58a1e61c5a3e235fed8f976d90c032195e05b92353e529ede7026bc3be9360f
+    restart: on-failure
+    mem_limit: 768m
+    environment:
+      <<: *crm-env
+      EVENT_LOG_WORKER_DRAINS: "true"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      srh:
+        condition: service_started
+      waha:
+        condition: service_started
+    networks:
+      deskcomm:
+        aliases: [deskcomm-app]
+
+  worker:
+    image: ghcr.io/melgarafael/deskcomm-worker:1.152.0@sha256:d7970473472a0a6ee54d1c8d105cf4f3acaa35d4027883c66a1fff99ff218e3f
+    restart: on-failure
+    mem_limit: 512m
+    stop_grace_period: 40s
+    environment:
+      <<: *crm-env
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    networks:
+      - deskcomm
+
+  scheduler:
+    image: ghcr.io/melgarafael/deskcomm-scheduler:1.152.0@sha256:86e4963089be57abbc7ddb75ebf49e0949edb38cb136304ecdde8cfc10149d8f
+    restart: on-failure
+    mem_limit: 128m
+    environment:
+      TZ: UTC
+      INTERNAL_SECRET: ${APP_EXATO_DESKCOMM_INTERNAL_SECRET}
+    depends_on:
+      - app
+    networks:
+      - deskcomm
+
+  waha:
+    image: devlikeapro/waha:latest-2026.11.1@sha256:10269d02a020472ca6ed6d58a3a7c3a67cae6a551bb45ebdfe3492077121feaf
+    restart: on-failure
+    mem_limit: 1g
+    environment:
+      WAHA_API_KEY: sha512:${APP_EXATO_DESKCOMM_WAHA_API_KEY_SHA512}
+      WHATSAPP_HOOK_URL: http://deskcomm-app:3000/api/v1/webhooks/waha
+      WHATSAPP_HOOK_EVENTS: "message.any,message.ack,message.edited,message.revoked,message.reaction,session.status,state.change,call.received"
+      WHATSAPP_HOOK_HMAC_KEY: ${APP_EXATO_DESKCOMM_WAHA_HMAC}
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
+      WAHA_NOWEB_WA_VERSION: auto-web
+      WAHA_DASHBOARD_ENABLED: "false"
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WHATSAPP_FILES_FOLDER: /app/.media
+      WHATSAPP_FILES_LIFETIME: "3600"
+    volumes:
+      - ${APP_DATA_DIR}/data/waha-sessions:/app/.sessions
+      - ${APP_DATA_DIR}/data/waha-media:/app/.media
+    networks:
+      - deskcomm
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: on-failure
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    networks:
+      - deskcomm
+
+  srh:
+    image: hiett/serverless-redis-http@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150
+    restart: on-failure
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: ${APP_EXATO_DESKCOMM_SRH_TOKEN}
+      SRH_CONNECTION_STRING: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - deskcomm
+
+  # Schema do CRM (baseline.sql da mesma versão) e primeiro admin. Roda e termina.
+  setup:
+    image: ghcr.io/exatoagencia/deskcomm-setup:v1.152.0@sha256:3658df3780fe94bfa8aaabd5cd255d9fce089a8432bef10cc543c175f2d16829
+    restart: on-failure
+    environment:
+      SUPABASE_DB_URL: postgresql://postgres:${APP_EXATO_DESKCOMM_DB_PASSWORD}@db:5432/postgres
+      SUPABASE_GATEWAY: http://deskcomm-envoy:8000
+      SUPABASE_SERVICE_ROLE_KEY: ${APP_EXATO_DESKCOMM_SERVICE_KEY}
+      OWNER_EMAIL: admin@deskcomm.local
+      OWNER_PASSWORD: ${APP_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      envoy:
+        condition: service_started
+    networks:
+      - deskcomm
+
+  # ---------------------------------------------------------------- Supabase
+  envoy:
+    image: envoyproxy/envoy:v1.39.1@sha256:57e14a549d7bd43c8d3f6d03e8cfa653e037d4b38e133acd9b54f38c524401b4
+    restart: on-failure
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    environment:
+      ANON_KEY: ${APP_EXATO_DESKCOMM_ANON_KEY}
+      SERVICE_ROLE_KEY: ${APP_EXATO_DESKCOMM_SERVICE_KEY}
+      SUPABASE_PUBLISHABLE_KEY: ""
+      SUPABASE_SECRET_KEY: ""
+      ANON_KEY_ASYMMETRIC: ""
+      SERVICE_ROLE_KEY_ASYMMETRIC: ""
+      SUPABASE_PUBLIC_URL: http://${APP_DOMAIN}:4230
+      DASHBOARD_USERNAME: supabase
+      DASHBOARD_PASSWORD: ${APP_EXATO_DESKCOMM_DASHBOARD_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/supabase/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - ${APP_DATA_DIR}/supabase/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
+      - ${APP_DATA_DIR}/supabase/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
+      - ${APP_DATA_DIR}/supabase/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    networks:
+      deskcomm:
+        aliases: [deskcomm-envoy, kong]
+
+  auth:
+    image: supabase/gotrue:v2.196.0@sha256:c0c25187a6b835e65a6f6e6c6b39d090e832d40e6de5186f2c038e0411944232
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://${APP_DOMAIN}:4230/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${APP_EXATO_DESKCOMM_DB_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: http://${APP_DOMAIN}:4230
+      GOTRUE_URI_ALLOW_LIST: http://${APP_DOMAIN}:4230/**
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${APP_EXATO_DESKCOMM_JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: "10"
+      GOTRUE_DB_CONN_MAX_IDLE_TIME: 5m
+    networks:
+      - deskcomm
+
+  rest:
+    image: postgrest/postgrest:v14.17@sha256:c9dc201e555f5d8e37e7f39cdd4df0229774996e213bfd7de8d10ac609030f2c
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${APP_EXATO_DESKCOMM_DB_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,graphql_public
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_EXTRA_SEARCH_PATH: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_ADMIN_SERVER_PORT: 3001
+      PGRST_ADMIN_SERVER_HOST: localhost
+      PGRST_JWT_SECRET: ${APP_EXATO_DESKCOMM_JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${APP_EXATO_DESKCOMM_JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: 3600
+    command: ["postgrest"]
+    networks:
+      - deskcomm
+
+  realtime:
+    image: supabase/realtime:v2.134.10@sha256:cbcc6a7986fc28b6dcffa798b077d5fb9c69cd25500371ab49147a86d7edbb03
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${APP_EXATO_DESKCOMM_DB_PASSWORD}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: "SET search_path TO _realtime"
+      DB_ENC_KEY: ${APP_EXATO_DESKCOMM_REALTIME_ENC_KEY}
+      API_JWT_SECRET: ${APP_EXATO_DESKCOMM_JWT_SECRET}
+      SECRET_KEY_BASE: ${APP_EXATO_DESKCOMM_SECRET_KEY_BASE}
+      METRICS_JWT_SECRET: ${APP_EXATO_DESKCOMM_JWT_SECRET}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      DNS_NODES: "''"
+      RLIMIT_NOFILE: "10000"
+      APP_NAME: realtime
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+      DISABLE_HEALTHCHECK_LOGGING: "true"
+    networks:
+      deskcomm:
+        aliases: [realtime-dev.supabase-realtime]
+
+  storage:
+    image: supabase/storage-api:v1.74.0@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+      rest:
+        condition: service_started
+    environment:
+      ANON_KEY: ${APP_EXATO_DESKCOMM_ANON_KEY}
+      SERVICE_KEY: ${APP_EXATO_DESKCOMM_SERVICE_KEY}
+      POSTGREST_URL: http://rest:3000
+      AUTH_JWT_SECRET: ${APP_EXATO_DESKCOMM_JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${APP_EXATO_DESKCOMM_DB_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: http://${APP_DOMAIN}:4230
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      GLOBAL_S3_BUCKET: stub
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+      S3_PROTOCOL_ACCESS_KEY_ID: ${APP_EXATO_DESKCOMM_S3_KEY_ID}
+      S3_PROTOCOL_ACCESS_KEY_SECRET: ${APP_EXATO_DESKCOMM_S3_KEY_SECRET}
+    volumes:
+      - ${APP_DATA_DIR}/data/storage:/var/lib/storage
+    networks:
+      - deskcomm
+
+  db:
+    image: supabase/postgres:17.6.1.136@sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00
+    restart: on-failure
+    volumes:
+      - ${APP_DATA_DIR}/supabase/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql
+      - ${APP_DATA_DIR}/supabase/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql
+      - ${APP_DATA_DIR}/supabase/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql
+      - ${APP_DATA_DIR}/supabase/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql
+      - ${APP_DATA_DIR}/supabase/db/_supabase.sql:/docker-entrypoint-initdb.d/migrations/97-_supabase.sql
+      - ${APP_DATA_DIR}/supabase/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql
+      - ${APP_DATA_DIR}/supabase/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql
+      - ${APP_DATA_DIR}/data/db:/var/lib/postgresql/data
+      - ${APP_DATA_DIR}/data/db-config:/etc/postgresql-custom
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${APP_EXATO_DESKCOMM_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${APP_EXATO_DESKCOMM_DB_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_SECRET: ${APP_EXATO_DESKCOMM_JWT_SECRET}
+      JWT_EXP: 3600
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+    networks:
+      - deskcomm
+
+networks:
+  deskcomm:
+    driver: bridge
